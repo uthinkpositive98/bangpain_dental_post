@@ -9,6 +9,9 @@ on:
         description: "slug ของตอน (ชื่อโฟลเดอร์ใน videos/ และชื่อ Release)"
         required: true
 
+permissions:
+  contents: write
+
 concurrency:
   group: facebook-post-reel
   cancel-in-progress: false
@@ -23,6 +26,19 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
+      # คลิปที่ตัดต่อมาแล้ว (ไม่ได้ build ใน Actions): ถ้ายังไม่มี Release แต่มี branch media/<slug> ที่มี <slug>.mp4
+      # ให้สร้าง Release จากไฟล์นั้น แล้วลบ branch ทิ้ง (คลิปไม่ค้างใน git history)
+      - name: Publish pre-built video from media branch (if any)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ inputs.slug }}
+        run: |
+          if ! gh release view "$SLUG" >/dev/null 2>&1 && git ls-remote --exit-code origin "refs/heads/media/$SLUG" >/dev/null; then
+            git fetch --depth=1 origin "media/$SLUG"
+            git show "FETCH_HEAD:$SLUG.mp4" > "$RUNNER_TEMP/$SLUG.mp4"
+            gh release create "$SLUG" "$RUNNER_TEMP/$SLUG.mp4" --target main --title "$SLUG" --notes "Pre-built video for $SLUG"
+            git push origin --delete "media/$SLUG"
+          fi
       - name: Post Reel
         env:
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
