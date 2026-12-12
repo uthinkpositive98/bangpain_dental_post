@@ -44,5 +44,5 @@ Each line: working title — the funny angle. Rotate categories. Add new ideas i
 - นอนกัดฟันแบบไม่รู้ตัว — คนข้าง ๆ ได้ยินทั้งคืน (ep24, done)
 - กลิ่นปากตอนเช้ามาจากไหน (ep12, done)
 - ใช้ฟันเปิดขวด ฉีกซอง — ฟันไม่ใช่กรรไกร (ep33, done)
-- เด็กติดขวดนมตอนนอน
+- เด็กติดขวดนมตอนนอน (ep38, done)
 - สูบบุหรี่กับเหงือก (ep28, done)
