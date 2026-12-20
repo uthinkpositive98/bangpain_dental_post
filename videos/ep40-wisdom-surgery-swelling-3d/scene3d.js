@@ -66,7 +66,8 @@ export function setup(L) {
   rimFace = face(.9, new THREE.MeshStandardMaterial({ color: '#efe1c2', roughness: .85, transparent: true, opacity: 0 }), .024);
   hole = new THREE.Mesh(new THREE.CircleGeometry(1.36, 48), new THREE.MeshStandardMaterial({ color: '#7d3f45', roughness: .8, clippingPlanes: [clipZ] })); hole.rotation.x = -Math.PI / 2; hole.position.set(0, GT + .012, -1.25); scene.add(hole);
   dome = new THREE.Mesh(new THREE.SphereGeometry(1.26, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#b84a5c', roughness: .2, clearcoat: 1 })); dome.position.set(0, GT, -1.2); scene.add(dome);
-  swellMat = L.gumMatTop.clone(); swellRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, .62, 20, 64, Math.PI), swellMat); swellRing.rotation.x = -Math.PI / 2; swellRing.position.set(0, GT - .1, -.45); swellRing.castShadow = true; scene.add(swellRing);
+  swellMat = L.gumMatTop.clone(); swellRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, .62, 20, 64, Math.PI), swellMat); swellRing.rotation.x = -Math.PI / 2; swellRing.position.set(0, GT - .1, -.68); swellRing.castShadow = true; scene.add(swellRing);
+  [-1, 1].forEach(q => { const c = new THREE.Mesh(new THREE.SphereGeometry(.62, 32, 24), swellMat); c.position.x = q * 1.75; swellRing.add(c); });   // rounded ends of the swollen gum
   const sm = new THREE.MeshStandardMaterial({ color: '#3d6fb5', roughness: .5 });
   [-.75, 0, .75].forEach(x => { const g = new THREE.Group(); [-.6, .6].forEach(r => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .9, 6, 8), sm); c.rotation.z = Math.PI / 2; c.rotation.y = r; g.add(c); }); g.position.set(x, GT + .42, -1.1); scene.add(g); stitches.push(g); });
 
