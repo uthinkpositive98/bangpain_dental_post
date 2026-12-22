@@ -1,5 +1,5 @@
 """Split one ElevenLabs take that reads several script lines (separated by blank lines) into vo/NN.mp3 files.
-   python3 tools/cut3d/split_vo.py videos/<slug> <take.mp3> <first_line_number>
+   python3 tools/cut3d/split_vo.py videos/<slug> <take.mp3> <first_line_number>   (0 = the take starts with episode.json cover.say -> vo/00.mp3)
 Cuts at the pauses nearest to where each line should end (by character count), preferring long pauses.
 Check the printed list: each clip's length should roughly match its line."""
 import os, re, subprocess, sys
@@ -16,7 +16,11 @@ for i in range(n):
         s = None
 idx = np.where(on)[0]; t0, t1 = idx[0] * .01, idx[-1] * .01
 all_lines = [re.sub(r'\[[a-z ]+\]\s*', '', l).replace('|', '') for l in open(os.path.join(EP, 'script.txt'), encoding='utf-8').read().splitlines() if l.strip()]
-lines = all_lines[FIRST - 1:]
+if FIRST == 0:   # the take starts with the spoken cover line (episode.json cover.say) -> vo/00.mp3
+    import json
+    lines = [json.load(open(os.path.join(EP, 'episode.json'), encoding='utf-8'))['cover']['say'].replace('|', '')] + all_lines
+else: lines = all_lines[FIRST - 1:]
+lines = [re.sub(r'\[[a-z ]+\]\s*', '', l) for l in lines]
 L = np.array([len(l) for l in lines], float); exp = t0 + np.cumsum(L)[:-1] / L.sum() * (t1 - t0)
 # choose the cut pauses together (dynamic programming): every line's length should match its share of the
 # text (same speaking rate for all lines), and longer pauses are preferred as line breaks

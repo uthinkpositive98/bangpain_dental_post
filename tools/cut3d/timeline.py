@@ -42,7 +42,7 @@ def islands(x):
 
 
 lines = [l for l in open(os.path.join(EP, 'script.txt'), encoding='utf-8').read().splitlines() if l.strip()]
-beats, clips, t = [], [], 0.4
+beats, clips, t = [], [], (0.15 if os.path.exists(os.path.join(EP, 'vo', '00.mp3')) else 0.4)   # spoken cover -> story follows right away
 end = None
 for bi, line in enumerate(lines):
     text = re.sub(r'\[[a-z ]+\]\s*', '', line)

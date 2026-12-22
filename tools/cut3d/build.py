@@ -10,6 +10,12 @@ FPS = int(sys.argv[sys.argv.index('--fps') + 1]) if '--fps' in sys.argv else 30
 CFG = json.load(open(os.path.join(EP, 'episode.json'), encoding='utf-8'))
 COVER = float(CFG.get('cover', {}).get('seconds', 1.8)) if CFG.get('cover') else 0.0
 BADGES = os.path.join(HERE, 'badges.png')
+# optional spoken cover line (episode.json cover.say -> vo/00.mp3): voice from the first frame; the cover stretches to fit it
+COVER_VO = os.path.join(EP, 'vo', '00.mp3')
+if COVER and os.path.exists(COVER_VO):
+    _d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', COVER_VO], capture_output=True, text=True).stdout)
+    COVER = max(COVER, _d / float(CFG.get('tempo', 1.0)) + 0.2)
+else: COVER_VO = None
 def run(*a): print('+', ' '.join(map(str, a))[:160], flush=True); subprocess.run(list(map(str, a)), check=True, cwd=ROOT)
 render = lambda *a: run('node', os.path.join(HERE, 'render.js'), EP, *a)
 
@@ -48,13 +54,17 @@ cp = os.path.join(EP, 'cues.py')
 if os.path.exists(cp):
     spec = importlib.util.spec_from_file_location('cues', cp); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     m.cues(B, bs, be, mk, cue, tl['end']['start'])
-if COVER: cl += [(0.05, 'sparkle', .45), (COVER - .3, 'whoosh', .35)]
+if COVER: cl += [(0.05, 'sparkle', .3 if COVER_VO else .45), (COVER - .3, 'whoosh', .35)]
 tempo = tl.get('tempo', 1.0); voices = []
 for c in tl['clips']:
     src = os.path.join(ROOT, c['path']) if not os.path.isabs(c['path']) else c['path']
     q = os.path.join(WORK, 'vo_' + os.path.basename(src).replace('.mp3', '.wav'))
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', src, *(['-af', f'atempo={tempo}'] if tempo != 1 else []), q], check=True)
     voices.append((q, c['start'] + COVER, 1.0))
+if COVER_VO:
+    q = os.path.join(WORK, 'vo_00.wav')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', COVER_VO, *(['-af', f'atempo={tempo}'] if tempo != 1 else []), q], check=True)
+    voices.append((q, 0.0, 1.0))
 wav = os.path.join(WORK, 'mix.wav')
 KA.build_soundtrack(tl['total'] + COVER, cl, voices, wav, music_gain=0.32)
 
