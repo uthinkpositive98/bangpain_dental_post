@@ -10,6 +10,8 @@ on:
     branches: [main]
     paths:
       - "festivals/calendar.json"
+      - "festivals/images/**"
+      - "festivals/captions/**"
       - ".github/workflows/facebook-festival.yml"
   workflow_dispatch:
     inputs:

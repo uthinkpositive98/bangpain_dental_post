@@ -4,7 +4,7 @@
 กันโพสต์ซ้ำ 2 ชั้น: festivals/posted.json และเทียบแคปชั่นกับโพสต์/คิวจริงบนเพจ
 DRY_RUN=1 = ตรวจอย่างเดียว ไม่ส่งอะไร
 """
-import json, os, sys
+import hashlib, json, os, sys
 from datetime import datetime, timedelta, timezone
 import requests
 sys.path.insert(0, os.path.dirname(__file__))
@@ -50,6 +50,20 @@ def send(page, token, img, caption, when):
     return pid, "scheduled" if scheduled else "published"
 
 
+def save(log):
+    with open(LOG, "w", encoding="utf-8") as fh:
+        json.dump(log, fh, ensure_ascii=False, indent=1)
+
+
+def cancel(token, pid):
+    """ลบโพสต์ที่ยังรอเวลาอยู่ (เพื่อเปลี่ยนรูป/แคปชั่น) — ไม่แตะโพสต์ที่ขึ้นเพจแล้ว"""
+    d = check(requests.get(f"{GRAPH}/{pid}", params={"fields": "is_published", "access_token": token}, timeout=60), "เช็กโพสต์เดิม")
+    if d.get("is_published") is not False:
+        return False
+    check(requests.delete(f"{GRAPH}/{pid}", params={"access_token": token}, timeout=60), "ลบโพสต์ที่ตั้งเวลาเดิม")
+    return True
+
+
 def main():
     dry = os.environ.get("DRY_RUN") == "1"
     page, token = os.environ.get("FB_PAGE_ID", "").strip(), os.environ.get("FB_PAGE_TOKEN", "").strip()
@@ -62,19 +76,29 @@ def main():
         caption = open(cap, encoding="utf-8").read().strip()
         assert os.path.exists(img), img
         # เลยวันไปแล้วไม่โพสต์ย้อนหลัง
-        if key in log or when.date() < now.date() or when > now + timedelta(days=AHEAD_DAYS):
+        ver = hashlib.sha256(open(img, "rb").read() + caption.encode()).hexdigest()[:16]
+        old = log.get(key)
+        # รูปหรือแคปชั่นเปลี่ยนหลังตั้งเวลาไปแล้ว -> ลบของเดิมแล้วตั้งใหม่
+        replace = bool(old and old.get("state") == "scheduled" and old.get("ver") != ver and when > now)
+        if (old and not replace) or when.date() < now.date() or when > now + timedelta(days=AHEAD_DAYS):
             continue
         if dry:
             print(f"[dry-run] {f['name']} -> {when:%Y-%m-%d %H:%M} ({len(caption)} ตัวอักษร)")
             continue
         try:
+            if replace:
+                if not cancel(token, old["id"]):
+                    print(f"{f['name']}: ขึ้นเพจไปแล้ว ไม่แก้")
+                    continue
+                print(f"{f['name']}: ลบโพสต์ที่ตั้งเวลาเดิมแล้ว")
+                del log[key]
+                save(log)
             pid = on_page(page, token, caption, int((now - timedelta(days=20)).timestamp()))
             state = "found"
             if not pid:
                 pid, state = send(page, token, img, caption, when)
-            log[key] = {"id": pid, "state": state, "publish_at": when.isoformat(), "sent_at": now.isoformat(timespec="seconds")}
-            with open(LOG, "w", encoding="utf-8") as fh:
-                json.dump(log, fh, ensure_ascii=False, indent=1)
+            log[key] = {"id": pid, "state": state, "publish_at": when.isoformat(), "sent_at": now.isoformat(timespec="seconds"), "ver": ver}
+            save(log)
             print(f"{f['name']}: {state} {pid} ขึ้นเพจ {when:%Y-%m-%d %H:%M}")
             summary(f"{f['name']}: {state} ขึ้นเพจ {when:%Y-%m-%d %H:%M}")
         except (FBError, requests.RequestException) as e:
