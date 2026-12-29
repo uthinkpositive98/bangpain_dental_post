@@ -61,3 +61,8 @@ Each scheduled run follows this guide exactly. One post per day, published at **
 - Layout: big headline (≤ 2 lines) at top, an SVG illustration drawn for the topic (cute cartoon teeth, food, tools, simple diagrams), 2–4 short key points, bottom bar "คลินิกทันตกรรมบางปะอิน ☎ 092-359-5963".
 - Vary the layout and illustration day to day (cards row, numbered list, split left/right, myth-vs-fact, do/don't columns, food icons…). `templates/example-floss.html` is one reference, not a fixed template.
 - No real people, no blood/gore or surgical detail, no brand logos.
+
+## Festival posts (automatic, no Metricool)
+`festivals/calendar.json` + `festivals/captions/` + `festivals/images/` are posted by `.github/workflows/facebook-festival.yml`
+(`tools/post_festival.py`): it schedules each post natively on Facebook up to 14 days ahead, for 08:00 Bangkok on the day.
+Log: `festivals/posted.json`. Do not create separate image posts for these festivals.

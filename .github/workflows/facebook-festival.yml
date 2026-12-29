@@ -1,0 +1,56 @@
+name: Facebook festival posts
+
+# โพสต์ภาพวันเทศกาลลงเพจเองตาม festivals/calendar.json (ดู tools/post_festival.py)
+# รันทุกวัน ส่งโพสต์ไปตั้งเวลาไว้กับ Facebook ล่วงหน้าไม่เกิน 14 วัน — ไม่ผ่าน Metricool
+on:
+  schedule:
+    - cron: "23 20 * * *"
+    - cron: "23 5 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "festivals/calendar.json"
+      - ".github/workflows/facebook-festival.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "ตรวจอย่างเดียว ไม่โพสต์"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: facebook-festival
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Schedule festival posts
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python tools/post_festival.py
+      - name: Commit log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f festivals/posted.json ] || exit 0
+          git add festivals/posted.json
+          git diff --cached --quiet && exit 0
+          git commit -m "festival posts: log $(TZ=Asia/Bangkok date +%F) [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
