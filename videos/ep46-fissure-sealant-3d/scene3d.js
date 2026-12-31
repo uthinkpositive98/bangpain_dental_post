@@ -107,7 +107,7 @@ export function setup(L) {
     [decay, sealV, sealCap, seal3, gelV, gel3, fat, cup, light, scan, gapPl, paste, ...food, ...hidden, ...acid, ...spit].forEach(o => o.visible = false);
     fis3.visible = true; frost.material.opacity = 0; beam.material.opacity = 0;
     sec.sealMat.color.set(CURED); sec.sealMat.emissive.set('#000000');
-    sealV.scale.set(1, 1, 1); sealV.position.y = BOTY; seal3.scale.set(1, 1, 1); seal3.position.y = 0;
+    sealV.scale.set(1, 1, 1); sealV.position.y = BOTY; sealV.rotation.set(0, 0, 0); sec.fisMat.emissive.set('#000000'); gelV.scale.set(1, 1, 1); seal3.scale.set(1, 1, 1); seal3.position.y = 0;
     L.brush.rotation.set(0, 0, 0); L.brush.scale.setScalar(1); light.children[0].visible = true;
   });
 }
